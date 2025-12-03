@@ -4,6 +4,55 @@ import numpy as np
 import cv2
 import matplotlib.pyplot as plt
 
+def gaussian_denoise(img, ksize: int = 7):
+    """
+    Apply Gaussian blur for denoising.
+    ksize must be odd. Higher = stronger smoothing.
+    """
+    if ksize % 2 == 0:
+        ksize += 1
+    return cv2.GaussianBlur(img, (ksize, ksize), 0)
+
+def median_filter(img, ksize: int = 5):
+    """
+    Median filter for removing salt-and-pepper noise.
+    """
+    if ksize % 2 == 0:
+        ksize += 1
+    return cv2.medianBlur(img, ksize)
+
+def morph_close(img, ksize: int = 5):
+    """
+    Morphological closing (dilation then erosion).
+    Useful for filling small holes and connecting nearby regions.
+    """
+    kernel = np.ones((ksize, ksize), np.uint8)
+    return cv2.morphologyEx(img, cv2.MORPH_CLOSE, kernel)
+
+def morph_open(img, ksize: int = 5):
+    """
+    Morphological opening (erosion then dilation).
+    Removes small noisy dots.
+    """
+    kernel = np.ones((ksize, ksize), np.uint8)
+    return cv2.morphologyEx(img, cv2.MORPH_OPEN, kernel)
+
+def clahe(img, clip=2.0, grid=8):
+    """
+    Enhance grayscale contrast using CLAHE.
+    For BGR images, enhancement is applied to V channel.
+    """
+    if len(img.shape) == 3:
+        # Convert to HSV
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+        clahe = cv2.createCLAHE(clipLimit=clip, tileGridSize=(grid, grid))
+        hsv[:, :, 2] = clahe.apply(hsv[:, :, 2])
+        return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    else:
+        clahe = cv2.createCLAHE(clipLimit=clip, tileGridSize=(grid, grid))
+        return clahe.apply(img)
+
+
 def read_image(path, as_gray=False):
     img = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
     if img is None:
