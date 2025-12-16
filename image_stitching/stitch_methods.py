@@ -393,12 +393,12 @@ def build_your_own_panorama() -> np.ndarray:
     input_path = utils.get_result_path("image_stitch_INPUTS")  # Do not change
 
     # Load images
-    #file_names = ["2.png", "1.png", "3.png"]  
+    file_names = ["2.jpg", "1.jpg", "3.jpg"]  
     #convert it all to pngs?
     
     #rename file names, for img in file names, name it i.png
     imgs = []
-    for f_name in os.listdir(input_path):
+    for f_name in file_names: #os.listdir(input_path)
         img_path = str((Path(input_path) / f_name).resolve())
         img = utils.imread(img_path, flag=None, rgb=True, normalize=True)
         

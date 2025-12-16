@@ -5,7 +5,7 @@ from typing import Callable, List, Tuple
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
-import img_stitch as solutions
+import stitch_methods as solutions
 import utils
 import os
 
@@ -14,7 +14,7 @@ Executable file for image stitch
 """
 
 
-def challenge1e():
+def challenge1e(): 
     # Read images
     imgs = []
     files = [
