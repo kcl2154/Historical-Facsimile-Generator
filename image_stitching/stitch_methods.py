@@ -388,12 +388,12 @@ def stitch_imgs(imgs: List[np.ndarray]) -> np.ndarray:
 
 def build_your_own_panorama() -> np.ndarray:
     """
-    regular panorama inputs in image_stitching/results/image_stitch_INPUTS.
+    regular panorama inputs in image_stitching/data/.
     """
-    input_path = utils.get_result_path("image_stitch_INPUTS")  # Do not change
+    input_path = utils.get_data_path("image_stitch_INPUTS")  # Do not change
 
     # Load images
-    file_names = ["2.jpg", "1.jpg", "3.jpg"]  
+    file_names = ["2.jpg", "1.jpg", "3.jpg"]   #2,1,3
     #convert it all to pngs?
     
     #rename file names, for img in file names, name it i.png
