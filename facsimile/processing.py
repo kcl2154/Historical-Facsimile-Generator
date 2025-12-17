@@ -199,10 +199,3 @@ if __name__ == "__main__":
     # process_single("./data/original-1-7.JPG", method="color", debug=True)
     # img_file = "./image_stitching/data/mma_krater/Screenshot 2025-12-11 at 5.25.52 PM.png"
     # process_single(img_file, DEFAULT_OPTIONS, "./facsimile/results", debug=True)
-
-
-# To do
-# make bulk processing app
-# make ui more useful
-# get customizer up
-# color picker!
