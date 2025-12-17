@@ -44,7 +44,7 @@ def show_and_rate(image_path):
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(title, 1400, 500)
 
-    instructions = "1=Bad  2=Bad contours 3=OK  4=Good  0=Skip  q=Quit"
+    instructions = "1=Bad  2=OK  3=Good  0=Skip  q=Quit"
 
     cv2.putText(
         img,
