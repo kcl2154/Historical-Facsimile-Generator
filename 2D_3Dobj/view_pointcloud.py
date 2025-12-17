@@ -1,5 +1,5 @@
 """
-Interactive 3D Point Cloud Viewer
+Interactive 3D Point Cloud Viewer, mostly for viewing 3d files on terminal
 
 Multiple options for rotating/viewing your depth maps as 3D point clouds.
 """
@@ -15,9 +15,7 @@ DATA_DIR = Path("data")
 
 def view_interactive_matplotlib(depth_path: str, image_path: str, downsample: int = 4):
     """
-    View point cloud with matplotlib's interactive 3D plot.
-    Click and drag to rotate!
-    
+    View point cloud with matplotlib's interactive 3D plot.  
     Args:
         depth_path: Path to .npy depth file
         image_path: Path to corresponding image for colors
@@ -192,7 +190,7 @@ def export_to_ply(depth_path: str, image_path: str, output_path: str = None, dow
 
 def view_with_plotly(depth_path: str, image_path: str, downsample: int = 4):
     """
-    View point cloud in browser with Plotly (very smooth interaction).
+    View point cloud in browser with Plotly.
     
     Install: pip install plotly
     """
@@ -264,9 +262,9 @@ def view_with_plotly(depth_path: str, image_path: str, downsample: int = 4):
 
 if __name__ == "__main__":
     # Paths to your results
-    sfs_depth = RESULTS_DIR / "terracotta_sfs.npy"#"terracotta_sfs.npy"
-    dl_depth = RESULTS_DIR / "terracotta_depth_anything.npy"#"terracotta_depth_anything.npy"
-    terracotta_img = DATA_DIR / "face-left.png"#"face-left.png"
+    sfs_depth = RESULTS_DIR / "winged_genie_sfs.npy"#"terracotta_sfs.npy"
+    dl_depth = RESULTS_DIR / "terracotta_depth_anything.npy"#"winged_genie_depth_anything.npy"#"terracotta_depth_anything.npy"
+    terracotta_img = DATA_DIR / "winged_genie.png"#"face-left.png"
     
     print("=" * 60)
     print("3D Point Cloud Viewer")

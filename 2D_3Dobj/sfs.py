@@ -10,8 +10,14 @@ RESULTS_DIR = Path("results")
 RESULTS_DIR.mkdir(exist_ok=True)
 DATA_DIR = Path("data")
 
+"""
+sfs.py
+This is the main executable for our shape from shading algorithm, and is also the main method 
+used in the end for 3d reconstruction.
 
-# Shape from Shading
+3D files are stored in /results. To view them in terminal, run python view_pointcloud.py and 
+follow the instructions.
+"""
 
 
 def estimate_light_direction(image_gray: np.ndarray) -> np.ndarray:
@@ -237,7 +243,7 @@ def shape_from_shading(image_path: str, save_name: str = "sfs_depth",
 
 if __name__ == "__main__":
     # Path to Terracotta Warrior image
-    terracotta_path = DATA_DIR / "face-left.png" #"face-left.png"
+    terracotta_path = DATA_DIR / "winged_genie.png" #"face-left.png"
     
     
     # Shape from Shading
@@ -246,7 +252,7 @@ if __name__ == "__main__":
     print("=" * 60)
     sfs_depth = shape_from_shading(
         terracotta_path, 
-        save_name="terracotta_sfs",
+        save_name="queen_night_sfs",
         light_dir=[0.2, -0.3, 0.9]  # Light from upper-front-right
     )
     
