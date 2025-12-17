@@ -5,8 +5,9 @@ from typing import Callable, List, Tuple
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
-import stitch_methods as solutions
-import utils
+# import stitch_methods as solutions
+from .stitch_methods import stitch_imgs
+from .utils import *
 import os
 
 """
@@ -14,24 +15,34 @@ Executable file for image stitch
 """
 
 
-def challenge1e(): 
-    # Read images
+# def challenge1e():
+#     # Read images
+#     imgs = []
+#     files = [
+#         utils.get_data_path("law-center.jpg"),
+#         utils.get_data_path("law-left.jpg"),
+#         utils.get_data_path("law-right.jpg"),
+#     ]
+#     for fname in files:
+#         img = utils.imread(fname, normalize=True)
+#         imgs.append(img)
+
+#     # Stitch images
+#     panorama = solutions.stitch_imgs(imgs)
+
+#     panorama = np.clip(panorama, 0, 1)
+#     utils.imshow(panorama)
+#     utils.imwrite(utils.get_result_path("1e.png"), panorama)
+
+def stitching_pipeline(files):
     imgs = []
-    files = [
-        utils.get_data_path("law-center.jpg"),
-        utils.get_data_path("law-left.jpg"),
-        utils.get_data_path("law-right.jpg"),
-    ]
     for fname in files:
-        img = utils.imread(fname, normalize=True)
+        img = imread(fname, normalize=True)
         imgs.append(img)
-
     # Stitch images
-    panorama = solutions.stitch_imgs(imgs)
-
+    panorama = stitch_imgs(imgs)
     panorama = np.clip(panorama, 0, 1)
-    utils.imshow(panorama)
-    utils.imwrite(utils.get_result_path("1e.png"), panorama)
+    return panorama
 
 
 def stitchpanorama():

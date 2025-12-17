@@ -4,91 +4,99 @@ import numpy as np
 import cv2
 import matplotlib.pyplot as plt
 from glob import glob
-from .src.segmentation import segment_by_color, find_contour, denoise_image, segment_hsv
+from .src.segmentation import find_contour, segment_hsv, segment_saturation
 from .src.binarization import binarize, all_binarize_algos
-from .src.utils import read_image, save_image_cv
+from .src.utils import save_image_cv, imshow
 
 def process_directory(folder_path, output_folder="output"):
     os.makedirs(output_folder, exist_ok=True)
-
-    # Get all image files
     image_paths = sorted(
         glob(os.path.join(folder_path, "*.jpg")) +
         glob(os.path.join(folder_path, "*.JPG")) +
-        glob(os.path.join(folder_path, "*.png"))
+        glob(os.path.join(folder_path, "*.png")) +
+        glob(os.path.join(folder_path, "*.tiff"))
+    )
+    process_pipeline(
+        uploaded_paths=image_paths,
+        options=DEFAULT_OPTIONS,
+        output_folder=output_folder,
+        testing=True
     )
 
-    batch = []  # store (img, mask, result, filename) for groups of 3
-    counter = 1
+def overlay_outline(image, binary):
+    overlay = image.copy()
+    mask = binary == 0
+    overlay[mask] = [0, 0, 255]
+    return overlay
 
-    for img_path in image_paths:
+def save_single_triplet_plot(img, result, overlay, filename, output_folder):
+    os.makedirs(output_folder, exist_ok=True)
 
-        img = cv2.imread(img_path)
-        # segmented = segment_by_color(img, debug=True)
-        # contour_line, mask = find_contour(segmented)
-        # result = cv2.bitwise_and(img, img, mask=mask)
-        mask, result =  process_pipeline([img_path,""], DEFAULT_OPTIONS, output_folder,debug=True)
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 
-        batch.append((img, mask, result, os.path.basename(img_path)))
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    overlay_rgb = cv2.cvtColor(overlay, cv2.COLOR_BGR2RGB)
 
-        # When we have 3, show + save them
-        if len(batch) == 3:
-            show_and_save_triplet(batch, output_folder, counter)
-            counter +=1
-            batch = []
+    axes[0].imshow(img_rgb)
+    axes[0].set_title("Original")
+    axes[0].axis("off")
 
-    # Handle leftover images (not divisible by 3)
-    if batch:
-        show_and_save_triplet(batch, output_folder, counter)
+    axes[1].imshow(result, cmap="gray")
+    axes[1].set_title("Processed")
+    axes[1].axis("off")
 
-def show_and_save_triplet(batch, output_folder, counter):
-    # batch = [(img, mask, result, filename), ...]
-
-    fig, axes = plt.subplots(len(batch), 3, figsize=(12, 4 * len(batch)))
-
-    if len(batch) == 1:
-        axes = [axes]  # make it iterable
-
-    for i, (img, mask, result, filename) in enumerate(batch):
-        # Convert BGR → RGB for plotting
-        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        result_rgb = cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
-
-        axes[i][0].imshow(img_rgb)
-        axes[i][0].set_title(f"Original: {filename}")
-        axes[i][0].axis("off")
-
-        axes[i][1].imshow(mask, cmap="gray")
-        axes[i][1].set_title("Mask")
-        axes[i][1].axis("off")
-
-        axes[i][2].imshow(result_rgb)
-        axes[i][2].set_title("Extracted Object")
-        axes[i][2].axis("off")
+    axes[2].imshow(overlay_rgb)
+    axes[2].set_title("Overlay")
+    axes[2].axis("off")
 
     plt.tight_layout()
 
-    # Save figure
-    save_name = f"batch_{counter}.png"
-    save_path = os.path.join(output_folder, save_name)
+    save_path = os.path.join(
+        output_folder,
+        f"{os.path.splitext(filename)[0]}_triplet.png"
+    )
     plt.savefig(save_path, dpi=150)
-    print(f"Saved: {save_path}")
-
-    plt.show()
     plt.close()
+
+    print(f"Saved: {save_path}")
 
 # ------------------------------
 # Full pipeline
 # ------------------------------
-def process_pipeline(uploaded_paths, options, output_folder, debug=False):
-    img_path = (uploaded_paths[0])
+def process_pipeline(uploaded_paths, options, output_folder, 
+                     debug=False, testing=False):
+    processed_names = []
+    for path in uploaded_paths:
+        result = process_single(path, options, output_folder)
+        # ---- TESTING MODE ONLY ----
+        if testing:
+            img = cv2.imread(path)
+            overlay = overlay_outline(img, result)
+            save_single_triplet_plot(
+                img=img,
+                result=result,
+                overlay=overlay,
+                filename=os.path.basename(path),
+                output_folder=output_folder
+            )
+        else:
+            out_name = os.path.basename(path)
+            out_path = os.path.join(output_folder, out_name)
+            save_image_cv(result, out_path)
+            processed_names.append(out_name)
+
+    return processed_names
+
+
+def process_single(img_path, options, output_folder, debug=False):
     img = cv2.imread(img_path)
     if img is None:
         raise ValueError("Failed to load image")
-    # preprocessing step with bilateral filter
 
     # --- BINARIZATION ---
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    if debug:
+        imshow("gray", gray)
     bin_opts = options["binarize"]
     # bilateral filter preprocess
     bin_bilat = bin_opts["bilateral"]
@@ -99,20 +107,32 @@ def process_pipeline(uploaded_paths, options, output_folder, debug=False):
             sigmaColor=bin_bilat["sigma_color"],
             sigmaSpace=bin_bilat["sigma_space"],
         )
+    if debug:
+        imshow("bilat", gray)
     # binarize
     binary_img = binarize(gray, func=bin_opts["method"])
+
     # postprocess 
     mk = bin_opts["median_k"] # median filter
     if mk and mk > 1:
         binary_img = cv2.medianBlur(binary_img, mk | 1)
-    mok = bin_opts["morph_open_k"] # morph open
-    if mok and mok > 0:
-        kernel = np.ones((mok, mok), np.uint8)
-        binary_img = cv2.morphologyEx(binary_img, cv2.MORPH_OPEN, kernel)
+    if debug:
+        imshow("with median", binary_img)
+
     mck = bin_opts["morph_close_k"] # morph close
     if mck and mck > 0:
         kernel = np.ones((mck, mck), np.uint8)
         binary_img = cv2.morphologyEx(binary_img, cv2.MORPH_CLOSE, kernel)
+    if debug:
+        imshow("morph close", binary_img)
+
+    mok = bin_opts["morph_open_k"] # morph open
+    if mok and mok > 0:
+        kernel = np.ones((mok, mok), np.uint8)
+        binary_img = cv2.morphologyEx(binary_img, cv2.MORPH_OPEN, kernel)
+    if debug:
+        imshow("morph open", binary_img)
+    
 
     # --- SEGMENTATION ---
     seg_opts = options["segment"]
@@ -126,10 +146,10 @@ def process_pipeline(uploaded_paths, options, output_folder, debug=False):
             sigmaSpace=seg_bilat["sigma_space"],
         )
     # segment
-    if seg_opts["method"] == "color":
-        mask = segment_by_color(img)
-    elif seg_opts["method"] == "kmeans":
+    if seg_opts["method"] == "kmeans":
         mask = segment_hsv(img)
+    elif seg_opts["method"] == "saturation":
+        mask = segment_saturation(img)
     else:
         raise ValueError("invalid segmentation method")
     # postprocess
@@ -149,54 +169,36 @@ def process_pipeline(uploaded_paths, options, output_folder, debug=False):
 
     final = output.copy()
 
-    # if contour_line is not None and options.get("overlay", True):
-    #     edge_inv = cv2.bitwise_not(contour_line)
-    #     final = cv2.bitwise_and(final, edge_inv)
+    if contour_line is not None and options.get("overlay", True):
+        final = overlay_outline(img, output)
 
-    out_name = f"{uuid.uuid4().hex}.png"
-    out_path = os.path.join(output_folder, out_name)
-    if debug:
-        cv2.imshow("new mask", mask)
-        cv2.imwrite("mask.png",mask)
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
-
-        segmented = cv2.bitwise_and(img, img, mask=mask)
-        cv2.imshow("Segmented object", segmented)
-        cv2.imwrite("segmented.png",segmented)
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
-
-        cv2.imshow("Mask via Color select", final)
-        cv2.waitKey(0)
-        cv2.destroyAllWindows()
-    else:
-        save_image_cv(final, out_path)
-    return out_name
+    return final
 
 
 DEFAULT_OPTIONS = {
     "binarize": {
         "method": "WOLF",
-        "bilateral": {"d": 5, "sigma_color": 30, "sigma_space": 5},
-        "median_k": 3,
-        "morph_open_k": 3,
-        "morph_close_k": 9,
+        "bilateral": {"d": 5, "sigma_color": 1e6, "sigma_space": 20},
+        "median_k": 5,
+        "morph_close_k": 1,
+        "morph_open_k": 5,
     },
     "segment": {
-        "method": "color",
-        "bilateral": {"d": 5, "sigma_color": 50, "sigma_space": 7},
-        "morph_close_k": 15,
+        "method": "saturation",
+        "bilateral": {"d": 5, "sigma_color": 50, "sigma_space": 20},
+        "morph_close_k": 20,
     },
     "overlay": False,
 }
 
 
 if __name__ == "__main__":
-    # process_directory("./data/", output_folder="./results/")
+    # must be run from outside of facsimile folder
+     process_directory("./facsimile/data/test120_imgs", output_folder="./facsimile/results/test120_results")
+    # process_directory("./image_stitching/data/mma_krater", output_folder="./facsimile/results/krater_fac")
     # process_single("./data/original-1-7.JPG", method="color", debug=True)
-    img = ["./data/original-1-2.JPG",""]
-    process_pipeline(img, DEFAULT_OPTIONS, "./results",debug=True)
+    # img_file = "./image_stitching/data/mma_krater/Screenshot 2025-12-11 at 5.25.52 PM.png"
+    # process_single(img_file, DEFAULT_OPTIONS, "./facsimile/results", debug=True)
 
 
 # To do
