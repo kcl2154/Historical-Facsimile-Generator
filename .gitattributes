@@ -1,1 +1,2 @@
+facsimile/data/test120_imgs/* filter=lfs diff=lfs merge=lfs -text
 *.npy filter=lfs diff=lfs merge=lfs -text
