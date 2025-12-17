@@ -1,2 +1,3 @@
 facsimile/data/test120_imgs/* filter=lfs diff=lfs merge=lfs -text
+2D_3Dobj/results/queen_of_night filter=lfs diff=lfs merge=lfs -text
 *.npy filter=lfs diff=lfs merge=lfs -text
