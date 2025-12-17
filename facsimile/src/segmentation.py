@@ -122,8 +122,6 @@ def segment_saturation(img, thresh_adjust:int=0, debug=False):
     hsv_image = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     saturation = hsv_image[:, :, 1]
     otsu_thresh, binary = cv2.threshold(saturation, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    # manual lower threshold by 10
-    # manual_thresh = max(0, otsu_thresh - 10) 
     manual_thresh = np.clip(otsu_thresh + thresh_adjust, 0, 255)
     _, binary = cv2.threshold(saturation, manual_thresh, 255, cv2.THRESH_BINARY)
     
@@ -178,9 +176,9 @@ def segment_otsu(gray_img, thresh_adjust:int=0, debug=False):
         plt.show()
     return binary
 
-def process_single(img, method="color", debug=True):
+def process_single(img, method="color", thresh_adjust=0, debug=True):
     if method=="saturation":
-        segmented = segment_saturation(img, debug=debug)
+        segmented = segment_saturation(img, thresh_adjust, debug=debug)
     elif method=="kmeans":
         segmented = segment_hsv(img, debug=debug)
     elif method=="otsu":
@@ -198,7 +196,7 @@ def process_single(img, method="color", debug=True):
 
     if debug:
         cv2.imshow("new mask", mask)
-        # cv2.imwrite("mask.png",mask)
+        cv2.imwrite("mask.png",mask)
         cv2.waitKey(0)
         cv2.destroyAllWindows()
 
@@ -211,8 +209,9 @@ def process_single(img, method="color", debug=True):
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    img_file = "./image_stitching/data/mma_krater/Screenshot 2025-12-11 at 5.25.52 PM.png"
-    img_file = "./image_stitching/data/heidelberg/1.png"
+    # img_file = "./image_stitching/data/mma_krater/Screenshot 2025-12-11 at 5.25.52 PM.png"
+    # img_file = "./image_stitching/data/heidelberg/1.png"
+    img_file = "./facsimile/data/test30_imgs/original-1-7.JPG"
     img = cv2.imread(img_file)
     # print(img)
-    process_single(img, method="otsu", debug=True)
+    process_single(img, method="saturation", thresh_adjust=-10, debug=True)
